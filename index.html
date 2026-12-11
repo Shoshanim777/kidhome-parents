@@ -58,6 +58,7 @@ audio{width:100%;height:36px}
 const SB = 'https://ftrdyitdqifxcdzjzuqy.supabase.co';
 const KEY = 'sb_publishable_I7P2J06qpPohaLbFxZgxAg_eLZ6d3Aw';
 const LS = 'kidhome_parent';
+const VAPID = 'BLGWFtNYL2ttlkwl4kTp7UjnMNCziHfeCa9jPrR5mf6Nt4p1DOcvJMwwX5Hv0J3f-KPo6KTTx-3IDckpnjWq9ic';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAYS = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
@@ -153,6 +154,7 @@ function notifyNew(){
 }
 async function showNote(title, body, urgent){
   try{
+    if(st.pushOk) return; // התראות מגיעות מהשרת
     if(!('Notification' in window) || Notification.permission !== 'granted') return;
     const reg = await navigator.serviceWorker?.getRegistration();
     const o = {body, icon:'icon-192.png', badge:'icon-192.png', tag:urgent ? 'sos' : undefined, requireInteraction:!!urgent, vibrate:urgent ? [400,200,400] : [100]};
@@ -244,8 +246,8 @@ function vTabs(){
 function vHome(){
   const d = D.dev, last = D.locs[0];
   const pairing = !d.paired_at || (d.pair_code && new Date(d.pair_expires) > new Date());
-  const notif = 'Notification' in window && Notification.permission === 'default';
-  return `${notif ? `<div class="card warn"><div class="b">🔔 להפעיל התראות?</div><div class="sm muted">כדי לקבל ״הגעתי״ ו־SOS גם כשהאפליקציה ברקע.</div><button class="acc sm-b" data-a="notif" style="margin-top:8px">הפעלה</button></div>` : ''}
+  const notif = 'PushManager' in window && Notification.permission !== 'denied' && !st.pushOk;
+  return `${notif ? `<div class="card warn"><div class="b">🔔 להפעיל התראות?</div><div class="sm muted">כדי לקבל SOS, ״הגעתי״ והודעות גם כשהאפליקציה סגורה.${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<br><b>באייפון:</b> קודם ״שיתוף ← הוספה למסך הבית״ ופותחים משם.' : ''}</div><button class="acc sm-b" data-a="notif" style="margin-top:8px">הפעלה</button></div>` : ''}
   ${pairing ? `<div class="card"><div class="b">קוד חיבור למכשיר</div>
     ${d.pair_code && new Date(d.pair_expires) > new Date() ? `<div class="code">${esc(d.pair_code)}</div><div class="muted sm" style="text-align:center">בתוקף עד ${hhmm(d.pair_expires)} · מקלידים במסך החיבור של המכשיר</div>` : '<div class="muted">פג תוקף</div>'}
     <button class="full sm-b" data-a="newCode" style="margin-top:8px">קוד חדש</button></div>` : ''}
@@ -359,6 +361,7 @@ function vMore(){
   <div class="card">
     <label>הטלפון שלי (לשיחות ול־SOS ב־SMS)</label><input id="myPhone" type="tel" dir="ltr" value="${esc((myContact()||{}).phone||'')}">
     <button class="full" data-a="savePhone">שמירה</button>
+    <button class="full" data-a="testPush" style="margin-top:8px">🔔 ${st.pushOk ? 'התראות פעילות – רענון' : 'הפעלת התראות'}</button>
     <div class="muted sm" style="margin-top:10px">${esc(st.session.email)}</div>
   </div>
   <h2>משפחה</h2>
@@ -368,7 +371,7 @@ function vMore(){
   <div class="card"><label>ילד נוסף</label><input id="kid" placeholder="שם"><button class="full" data-a="addDevice">הוספת מכשיר</button></div>
   <a class="btn full" href="setup.html" style="margin-bottom:12px">📱 מדריך התקנת המכשיר</a>
   <button class="full" data-a="logout">יציאה מהחשבון</button>
-  <p class="muted sm" style="text-align:center">KidHome הורים · גרסה 0.5.0</p>`;
+  <p class="muted sm" style="text-align:center">KidHome הורים · גרסה 0.6.0</p>`;
 }
 function vSchForm(dayBoxes){
   const i = D.schedule.find(x => x.id === sub.id) || {title:'', time:'16:00', days:[0,1,2,3,4], place_id:null, leave_min:10};
@@ -389,7 +392,8 @@ const A = {
   async addDevice(){ const n = $('kid').value.trim(); if(!n) return toast('מה שם הילד?');
     st.dev = await rpc('kh_create_device', {p_family:D.family.id, p_kid:n}); save(); tab = 'home'; await refresh(true); },
   async newCode(){ await rpc('kh_new_pair_code', {p_device:D.dev.id}); await refresh(true); },
-  async notif(){ try{ await Notification.requestPermission(); }catch(e){} render(); },
+  async notif(){ await enablePush(true); render(); },
+  async testPush(){ await enablePush(true); toast(st.pushOk ? 'התראות פעילות ✓' : 'ההתראות לא הופעלו'); },
   async handle(id){ await api('PATCH', `events?id=eq.${id}`, {handled_at:new Date().toISOString()}); await refresh(); },
   editPlace(id){ sub = {type:'place', id, lat:null, lng:null}; const p = D.places.find(x => x.id === id); if(p){ sub.lat = p.lat; sub.lng = p.lng; } render(); $('placeForm').scrollIntoView({behavior:'smooth'}); },
   editContact(id){ sub = {type:'contact', id}; render(); $('contactForm').scrollIntoView({behavior:'smooth'}); },
@@ -485,11 +489,28 @@ document.addEventListener('submit', async e => {
   }catch(x){ err.textContent = /Invalid login/.test(x.message) ? 'אימייל או סיסמה שגויים' : /not confirmed/i.test(x.message) ? 'צריך לאשר את האימייל קודם' : x.message; }
 });
 
+/* ---------- Web Push ---------- */
+function b64u(s){ const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
+async function enablePush(ask){
+  try{
+    if(!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    if(Notification.permission !== 'granted'){ if(!ask) return; if(await Notification.requestPermission() !== 'granted'){ toast('ההתראות נחסמו בהגדרות הדפדפן'); return; } }
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if(!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64u(VAPID)});
+    const j = sub.toJSON();
+    await api('POST', 'push_subs?on_conflict=endpoint', {endpoint:j.endpoint, p256dh:j.keys.p256dh, auth:j.keys.auth, user_id:st.session.uid, ua:navigator.userAgent.slice(0,120)},
+      {Prefer:'resolution=merge-duplicates,return=minimal'});
+    st.pushOk = true; save();
+  }catch(e){ console.warn('push', e); if(ask) toast('לא ניתן להפעיל התראות: ' + e.message); }
+}
+
 /* ---------- boot ---------- */
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+navigator.serviceWorker?.addEventListener('message', e => { if(e.data === 'refresh') refresh(); });
 setInterval(() => { if(st.session && D.family) refresh(); }, document.hidden ? 60e3 : 12e3);
 document.addEventListener('visibilitychange', () => { if(!document.hidden) refresh(); });
-render(); if(st.session) refresh(true);
+render(); if(st.session){ refresh(true).then(() => enablePush(false)); }
 </script>
 </body>
 </html>
