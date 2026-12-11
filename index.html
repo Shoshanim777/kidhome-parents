@@ -139,9 +139,9 @@ async function refresh(full){
       const d = await get(`devices?id=eq.${D.dev && D.dev.id}&select=id,kid_name,pair_code,pair_expires,paired_at,last_seen,battery,charging,app_version,settings,avatar`);
       if(d[0]){ Object.assign(D.dev, d[0]); }
     }
-    await loadDevice(); notifyNew(); render();
+    await loadDevice(); notifyNew();
   }catch(e){ console.warn(e); toast(e.message); }
-  finally{ loading = false; }
+  finally{ loading = false; render(); }
 }
 let lastMsgSeen = +localStorage.getItem(LS+'_msg') || 0;
 function notifyNew(){
@@ -412,7 +412,7 @@ function vMore(){
   <div class="card"><label>ילד נוסף</label><input id="kid" placeholder="שם"><button class="full" data-a="addDevice">הוספת מכשיר</button></div>
   <a class="btn full" href="setup.html" style="margin-bottom:12px">📱 מדריך התקנת המכשיר</a>
   <button class="full" data-a="logout">יציאה מהחשבון</button>
-  <p class="muted sm" style="text-align:center">KidHome הורים · גרסה 0.7.0</p>`;
+  <p class="muted sm" style="text-align:center">KidHome הורים · גרסה 0.7.1</p>`;
 }
 function vSchForm(dayBoxes){
   const i = D.schedule.find(x => x.id === sub.id) || {title:'', time:'16:00', days:[0,1,2,3,4], place_id:null, leave_min:10};
