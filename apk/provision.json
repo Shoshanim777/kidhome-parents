@@ -1,0 +1,7 @@
+{
+ "android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME": "il.kidhome.app/.AdminReceiver",
+ "android.app.extra.PROVISIONING_DEVICE_ADMIN_SIGNATURE_CHECKSUM": "USJ9NkGi8wY-bZ_0_VWH0Jv4YzgyrTgIVroEXlVQOjA",
+ "android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION": "https://shoshanim777.github.io/kidhome-parents/apk/kidhome.apk",
+ "android.app.extra.PROVISIONING_LEAVE_ALL_SYSTEM_APPS_ENABLED": true,
+ "android.app.extra.PROVISIONING_SKIP_ENCRYPTION": true
+}

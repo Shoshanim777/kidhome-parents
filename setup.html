@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KidHome – התקנת המכשיר</title>
+<style>
+body{margin:0;background:#fff8e1;color:#1a1a2e;font:17px/1.6 system-ui,-apple-system,Rubik,Arial,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px}
+h1{font-size:30px;margin:0 0 6px}h2{font-size:21px;margin:26px 0 8px}
+.card{background:#fff;border:2.5px solid #1a1a2e;border-radius:18px;box-shadow:4px 4px 0 #1a1a2e;padding:16px 18px;margin:12px 0}
+ol{padding-inline-start:22px}li{margin:6px 0}
+.warn{background:#fff3bf}.qr{display:block;margin:10px auto;width:min(340px,90%);border:2.5px solid #1a1a2e;border-radius:12px;background:#fff}
+code{background:#f1f3f5;padding:1px 6px;border-radius:6px;direction:ltr;display:inline-block}
+a.btn{display:inline-block;background:#ffd43b;border:2.5px solid #1a1a2e;border-radius:14px;padding:10px 16px;font-weight:800;color:#1a1a2e;text-decoration:none;box-shadow:3px 3px 0 #1a1a2e}
+</style>
+</head>
+<body><main>
+<h1>📱 התקנת KidHome על המכשיר</h1>
+<p>מדריך לטלפון הראשון בפיילוט (Samsung Galaxy A17). זמן משוער: 15 דקות.</p>
+
+<div class="card warn"><b>לפני שמתחילים:</b> ההתקנה דורשת <b>איפוס יצרן</b>. כל מה שיש על המכשיר יימחק. מכשיר חדש מהקופסה – מצוין.
+צריך Wi-Fi זמין, סים בפנים, וטלפון נוסף (שלך) עם אפליקציית ההורים.</div>
+
+<h2>שלב 1 · אפליקציית ההורים (בטלפון שלך)</h2>
+<div class="card"><ol>
+<li>פותחים בכרום: <a href="./">shoshanim777.github.io/kidhome-parents</a> (או סורקים את הקוד).</li>
+<li>תפריט ⋮ ← <b>הוספה למסך הבית</b>.</li>
+<li>נרשמים עם אימייל וסיסמה, מאשרים את מייל האימות ונכנסים.</li>
+<li>יוצרים משפחה, ואז <b>הוספת מכשיר</b> עם השם של הילד. מופיע <b>קוד חיבור של 8 ספרות</b> (בתוקף 20 דקות, אפשר לבקש חדש).</li>
+<li>בהגדרות: ממלאים <b>הטלפון שלי</b>, מקומות (בית, בית ספר עם כתובת) ואנשי קשר.</li>
+</ol><img class="qr" src="apk/parents-qr.png" alt="QR לאפליקציית ההורים"></div>
+
+<h2>שלב 2 · נעילת המכשיר של הילד (QR)</h2>
+<div class="card"><ol>
+<li>מכשיר חדש או אחרי איפוס: <b>הגדרות ← ניהול כללי ← איפוס ← איפוס נתוני יצרן</b>.</li>
+<li>במסך הפתיחה (״ברוכים הבאים״ / בחירת שפה) <b>לוחצים 6 פעמים ברצף</b> על מקום ריק במסך.</li>
+<li>נפתח סורק QR (אם מבקש – מתחברים ל-Wi-Fi קודם). סורקים את הקוד כאן למטה.</li>
+<li>המכשיר מוריד את KidHome ומגדיר אותו כ״מכשיר מנוהל״. מאשרים את כל המסכים (״המכשיר שייך לארגון״ – זה תקין).</li>
+<li>בסיום נפתח מסך החיבור של KidHome. אם מופיעה בקשה ״אפליקציה לסינון שיחות״ – <b>מאשרים</b> (זה מה שחוסם מספרים לא מוכרים).</li>
+</ol>
+<img class="qr" src="apk/provision-qr.png" alt="QR להתקנת KidHome כמנהל מכשיר">
+<p style="text-align:center"><a href="apk/kidhome.apk">הורדת ה-APK ישירות</a> · <span id="ver"></span></p></div>
+
+<h2>שלב 3 · חיבור</h2>
+<div class="card"><ol>
+<li>במכשיר הילד מקלידים את 8 הספרות מאפליקציית ההורים ← <b>חיבור</b>.</li>
+<li>תוך כחצי דקה מופיעים אנשי הקשר, המקומות והלו״ז.</li>
+<li>בדיקה: שולחים הודעה מאפליקציית ההורים, עונים מהמכשיר, לוחצים ״הגעתי״ ומחזיקים SOS 2 שניות.</li>
+</ol></div>
+
+<h2>כניסת הורים במכשיר</h2>
+<div class="card">לחיצה ארוכה (3 שניות) על השעון במסך הבית ← קוד הורים (ברירת מחדל <code>1234</code>, משנים באפליקציית ההורים).<br>
+שם: סנכרון, כיבוי מצב שינה ל-30 דק׳, <b>יציאה זמנית מהנעילה</b> (15 דק׳, לתחזוקה) ו<b>שחרור המכשיר לצמיתות</b>.</div>
+
+<h2>חלופה למפתחים · התקנה עם adb</h2>
+<div class="card"><p>אם ה-QR לא עובד: מדלגים על חשבון גוגל בהגדרה הראשונית, מפעילים ניפוי USB, ומהמק:</p>
+<code>adb install kidhome.apk</code><br><code>adb shell dpm set-device-owner il.kidhome.app/.AdminReceiver</code>
+<p class="muted">עובד רק כשאין חשבונות במכשיר.</p></div>
+
+<h2>עדכונים</h2>
+<div class="card">המכשיר בודק עדכון כל 6 שעות ומתקין לבד, בלי מגע.</div>
+
+<h2>אם משהו נתקע</h2>
+<div class="card"><ul>
+<li><b>הקוד לא עובד</b> – בקשו ״קוד חדש״ באפליקציית ההורים (תוקף 20 דק׳).</li>
+<li><b>אין מיקום</b> – בדקו שמיקום מופעל במכשיר (כניסת הורים ← יציאה זמנית מהנעילה ← הגדרות).</li>
+<li><b>להחזיר טלפון רגיל</b> – כניסת הורים ← שחרור המכשיר לצמיתות, ואז איפוס יצרן.</li>
+</ul></div>
+<script>fetch('apk/version.json').then(r=>r.json()).then(j=>document.getElementById('ver').textContent='גרסה '+j.versionName).catch(()=>{})</script>
+</main></body></html>
