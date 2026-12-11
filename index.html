@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffd43b">
+<title>KidHome – הורים</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--ink:#1a1a2e;--bg:#fff8e1;--card:#fff;--acc:#ffd43b;--red:#e03131;--green:#2f9e44;--blue:#1c7ed6;--muted:#6b6b80;--line:#1a1a2e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Rubik,Arial,sans-serif}
+body{background-image:radial-gradient(#f0d98a 1px,transparent 1px);background-size:14px 14px;min-height:100vh}
+#app{max-width:560px;margin:0 auto;padding:12px 14px calc(90px + env(safe-area-inset-bottom))}
+h1{font-size:26px;margin:6px 0 12px;font-weight:900}
+h2{font-size:19px;margin:18px 0 8px;font-weight:800}
+.card{background:var(--card);border:2.5px solid var(--line);border-radius:18px;box-shadow:4px 4px 0 var(--line);padding:14px;margin:0 0 12px}
+.row{display:flex;align-items:center;gap:10px}.grow{flex:1;min-width:0}.wrap{flex-wrap:wrap}
+.muted{color:var(--muted)}.sm{font-size:13px}.b{font-weight:800}.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button,.btn{font:inherit;font-weight:800;border:2.5px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);padding:10px 14px;box-shadow:3px 3px 0 var(--line);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px}
+button:active,.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+.acc{background:var(--acc)}.red{background:#ffe3e3;color:#a61e1e}.full{width:100%}.sm-b{min-height:36px;padding:4px 10px;font-size:14px}
+input,select,textarea{font:inherit;width:100%;border:2.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink);margin:4px 0 10px}
+label{font-weight:700;font-size:14px;display:block}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:2.5px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs button{border:0;box-shadow:none;border-radius:0;flex:1;max-width:112px;flex-direction:column;gap:2px;font-size:12px;padding:8px 2px;min-height:60px;background:none;position:relative}
+.tabs button.on{background:var(--acc)}.tabs .ico{font-size:22px;line-height:1}
+.dot{position:absolute;top:6px;left:calc(50% - 18px);background:var(--red);color:#fff;border-radius:10px;font-size:11px;padding:0 6px;min-width:18px}
+.pill{display:inline-block;border:2px solid var(--line);border-radius:20px;padding:1px 9px;font-size:13px;font-weight:700;background:#fff}
+.ok{background:#d3f9d8}.warn{background:#fff3bf}.bad{background:#ffe3e3}
+.ev{border-inline-start:6px solid var(--line)}.ev.sos{border-color:var(--red);background:#fff5f5}.ev.battery_low{border-color:#f59f00}.ev.arrived{border-color:var(--green)}
+.msgs{display:flex;flex-direction:column;gap:8px;padding:8px 0;min-height:200px}
+.bub{max-width:80%;padding:8px 12px;border:2px solid var(--line);border-radius:16px;background:#fff}
+.bub.me{align-self:flex-start;background:#d0ebff}.bub.kid{align-self:flex-end;background:#fff}
+.bub time{display:block;font-size:11px;color:var(--muted)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+.chips button{white-space:nowrap;min-height:36px;padding:4px 10px;font-size:14px}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed #ccc}
+.tg input{width:auto;margin:0;transform:scale(1.4)}
+.days{display:flex;gap:4px;flex-wrap:wrap}.days label{border:2px solid var(--line);border-radius:10px;padding:4px 8px;font-size:13px;cursor:pointer}
+.days input{display:none}.days input:checked+span{font-weight:900}.days label:has(input:checked){background:var(--acc)}
+.map{width:100%;height:240px;border:2.5px solid var(--line);border-radius:16px}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;font-weight:700;z-index:20;max-width:90%}
+.banner{background:var(--red);color:#fff;border:2.5px solid var(--line);border-radius:16px;padding:12px;font-weight:800;margin-bottom:12px;box-shadow:4px 4px 0 var(--line)}
+.code{font-size:40px;letter-spacing:8px;font-weight:900;text-align:center;direction:ltr}
+.swatch{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:inline-block}
+.c-pink{background:#ffc9de}.c-sky{background:#c5f6fa}.c-green{background:#b2f2bb}.c-orange{background:#ffd8a8}.c-purple{background:#e5dbff}.c-blue{background:#a5d8ff}.c-teal{background:#96f2d7}.c-red{background:#ffc9c9}
+audio{width:100%;height:36px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+/* KidHome – אפליקציית הורים (PWA). Supabase Auth + REST + RPC, בלי ספריות. */
+const SB = 'https://ftrdyitdqifxcdzjzuqy.supabase.co';
+const KEY = 'sb_publishable_I7P2J06qpPohaLbFxZgxAg_eLZ6d3Aw';
+const LS = 'kidhome_parent';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+const COLORS = ['c-pink','c-sky','c-green','c-orange','c-purple','c-blue','c-teal','c-red'];
+const ICONS = {home:'🏠',school:'🏫',pin:'📍',ball:'⚽',star:'⭐',heart:'❤️',music:'🎵',book:'📚'};
+const EVT = {sos:['🆘','עזרה!'],arrived:['✅','הגיע'],route_start:['🚶','יצא לדרך'],battery_low:['🔋','סוללה חלשה'],status:['💬','סטטוס'],lost:['🧭','הלכתי לאיבוד'],report:['🚩','דיווח'],mood:['🙂','מצב רוח'],teacher_ack:['📘','אישר הודעת מורה']};
+const STICK = {ok:'👍 אוקיי',love:'❤️ אוהב',way:'🚶 בדרך',home:'🏠 בבית',hungry:'🍕 רעב',call:'📞 תתקשר',star:'⭐ כל הכבוד',ball:'⚽ כדורגל'};
+
+let st = load();
+function load(){ try{ return JSON.parse(localStorage.getItem(LS)) || {}; }catch(e){ return {}; } }
+function save(){ try{ localStorage.setItem(LS, JSON.stringify(st)); }catch(e){} }
+
+/* ---------- API ---------- */
+async function auth(path, body){
+  const r = await fetch(`${SB}/auth/v1/${path}`, {method:'POST', headers:{apikey:KEY,'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(j.msg || j.error_description || j.message || 'שגיאה');
+  return j;
+}
+function setSession(j){ st.session = {at:j.access_token, rt:j.refresh_token, exp:Date.now() + (j.expires_in||3600)*1000 - 60e3, uid:j.user && j.user.id, email:j.user && j.user.email}; save(); }
+async function token(){
+  const s = st.session; if(!s) throw new Error('לא מחובר');
+  if(Date.now() > s.exp){
+    try{ setSession(await auth('token?grant_type=refresh_token', {refresh_token:s.rt})); }
+    catch(e){ logout(); throw e; }
+  }
+  return st.session.at;
+}
+async function api(method, path, body, extra){
+  const t = await token();
+  const r = await fetch(`${SB}/rest/v1/${path}`, {method, headers:Object.assign({apikey:KEY, Authorization:'Bearer '+t, 'Content-Type':'application/json', Prefer:'return=representation'}, extra||{}), body:body ? JSON.stringify(body) : undefined});
+  const tx = await r.text(); let j = null; try{ j = tx ? JSON.parse(tx) : null; }catch(e){}
+  if(!r.ok){ if(r.status === 401) logout(); throw new Error((j && (j.message || j.hint)) || tx || r.status); }
+  return j;
+}
+const rpc = (fn, args) => api('POST', 'rpc/' + fn, args);
+const get = path => api('GET', path);
+function logout(){ st = {}; save(); render(); }
+
+/* ---------- state ---------- */
+let D = {family:null, members:[], devices:[], dev:null, contacts:[], places:[], schedule:[], messages:[], events:[], locs:[]};
+let tab = 'home', thread = null, sub = null, loading = false, lastEventSeen = +localStorage.getItem(LS+'_ev') || 0;
+
+async function loadFamily(){
+  const m = await get(`family_members?user_id=eq.${st.session.uid}&select=family_id,display_name,families(id,name,invite_code)`);
+  if(!m.length){ D.family = null; return; }
+  D.me = m[0]; D.family = m[0].families;
+  [D.members, D.devices] = await Promise.all([
+    get(`family_members?family_id=eq.${D.family.id}&select=user_id,display_name,role`),
+    get(`devices?family_id=eq.${D.family.id}&select=id,kid_name,pair_code,pair_expires,paired_at,last_seen,battery,charging,app_version,settings&order=created_at`)]);
+  if(!D.devices.find(d => d.id === st.dev)) st.dev = D.devices[0] && D.devices[0].id;
+  D.dev = D.devices.find(d => d.id === st.dev) || null; save();
+}
+async function loadDevice(){
+  if(!D.dev) return;
+  const id = D.dev.id, since = new Date(Date.now() - 14*864e5).toISOString();
+  [D.contacts, D.places, D.schedule, D.messages, D.events, D.locs] = await Promise.all([
+    get(`contacts?device_id=eq.${id}&order=sort,created_at`),
+    get(`places?device_id=eq.${id}&order=sort,created_at`),
+    get(`schedule?device_id=eq.${id}&order=time`),
+    get(`messages?device_id=eq.${id}&created_at=gte.${since}&order=created_at&select=id,contact_id,direction,kind,body,audio,sticker,sender_user,created_at,read_at`),
+    get(`events?device_id=eq.${id}&order=created_at.desc&limit=60`),
+    get(`locations?device_id=eq.${id}&order=created_at.desc&limit=50`)]);
+}
+async function refresh(full){
+  if(loading || !st.session) return; loading = true;
+  try{
+    if(full || !D.family) await loadFamily(); else {
+      const d = await get(`devices?id=eq.${D.dev && D.dev.id}&select=id,kid_name,pair_code,pair_expires,paired_at,last_seen,battery,charging,app_version,settings`);
+      if(d[0]){ Object.assign(D.dev, d[0]); }
+    }
+    await loadDevice(); notifyNew(); render();
+  }catch(e){ console.warn(e); toast(e.message); }
+  finally{ loading = false; }
+}
+let lastMsgSeen = +localStorage.getItem(LS+'_msg') || 0;
+function notifyNew(){
+  const kidMsgs = D.messages.filter(m => m.direction === 'kid' && new Date(m.created_at).getTime() > lastMsgSeen);
+  if(kidMsgs.length){
+    if(lastMsgSeen && document.visibilityState !== 'visible') kidMsgs.slice(-3).forEach(m => showNote(`💬 ${D.dev.kid_name}`, m.kind === 'audio' ? 'הודעה קולית' : m.kind === 'sticker' ? (STICK[m.sticker] || 'סטיקר') : m.body));
+    lastMsgSeen = Math.max(...kidMsgs.map(m => new Date(m.created_at).getTime())); localStorage.setItem(LS+'_msg', lastMsgSeen);
+  }
+  const fresh = D.events.filter(e => new Date(e.created_at).getTime() > lastEventSeen);
+  if(!fresh.length) return;
+  lastEventSeen = Math.max(...D.events.map(e => new Date(e.created_at).getTime()));
+  localStorage.setItem(LS+'_ev', lastEventSeen);
+  if(!st.notifiedOnce){ st.notifiedOnce = true; save(); return; }
+  fresh.forEach(e => {
+    const [i,l] = EVT[e.type] || ['🔔', e.type];
+    if(document.visibilityState !== 'visible' || e.type === 'sos') showNote(`${i} ${D.dev.kid_name}: ${l}`, e.text || '', e.type === 'sos');
+    if(e.type === 'sos'){ try{ navigator.vibrate && navigator.vibrate([400,200,400,200,400]); }catch(x){} }
+  });
+}
+async function showNote(title, body, urgent){
+  try{
+    if(!('Notification' in window) || Notification.permission !== 'granted') return;
+    const reg = await navigator.serviceWorker?.getRegistration();
+    const o = {body, icon:'icon-192.png', badge:'icon-192.png', tag:urgent ? 'sos' : undefined, requireInteraction:!!urgent, vibrate:urgent ? [400,200,400] : [100]};
+    reg ? reg.showNotification(title, o) : new Notification(title, o);
+  }catch(e){}
+}
+
+/* ---------- helpers ---------- */
+function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+const hhmm = t => new Date(t).toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'});
+function ago(t){
+  if(!t) return 'אף פעם'; const s = (Date.now() - new Date(t)) / 1000;
+  if(s < 60) return 'עכשיו'; if(s < 3600) return `לפני ${Math.round(s/60)} דק׳`;
+  if(s < 86400) return `לפני ${Math.round(s/3600)} שע׳`; return new Date(t).toLocaleDateString('he-IL');
+}
+function when(t){ const d = new Date(t), today = new Date().toDateString() === d.toDateString(); return today ? hhmm(t) : d.toLocaleDateString('he-IL', {day:'numeric', month:'numeric'}) + ' ' + hhmm(t); }
+const myContact = () => D.contacts.find(c => c.user_id === st.session.uid);
+const online = d => d && d.last_seen && Date.now() - new Date(d.last_seen) < 3*60e3;
+function batPill(d){
+  if(d.battery == null) return '<span class="pill">🔋 ?</span>';
+  const p = Math.round(d.battery*100); return `<span class="pill ${p<=15?'bad':p<=30?'warn':'ok'}">${d.charging?'⚡':'🔋'} ${p}%</span>`;
+}
+function parseLatLng(s){
+  s = String(s||''); let m = s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || s.match(/[?&](?:q|ll|query|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || s.match(/^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$/);
+  return m ? {lat:+m[1], lng:+m[2]} : null;
+}
+async function geocode(q){
+  const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=il&accept-language=he&q=${encodeURIComponent(q)}`);
+  const j = await r.json(); return j[0] ? {lat:+j[0].lat, lng:+j[0].lon} : null;
+}
+const osm = (lat, lng, z) => { const d = z || .004; return `https://www.openstreetmap.org/export/embed.html?bbox=${lng-d},${lat-d*.7},${lng+d},${lat+d*.7}&layer=mapnik&marker=${lat},${lng}`; };
+const gmaps = (lat, lng) => `https://www.google.com/maps?q=${lat},${lng}`;
+
+/* ---------- screens ---------- */
+function render(){
+  const app = $('app');
+  if(!st.session) return app.innerHTML = vLogin();
+  if(!D.family) return app.innerHTML = loading ? '<div class="card">טוען…</div>' : vOnboard();
+  if(!D.dev) return app.innerHTML = vHeader() + vNoDevice() + vTabs();
+  const v = {home:vHome, chat:vChat, map:vMap, people:vPeople, more:vMore}[tab] || vHome;
+  app.innerHTML = vHeader() + v() + vTabs();
+  const box = $('msgs'); if(box) box.scrollIntoView({block:'end'});
+  bindAfter();
+}
+function vLogin(){
+  const signup = st.mode === 'signup';
+  return `<h1>👨‍👩‍👦 KidHome להורים</h1>
+  <div class="card"><form id="authForm">
+    <label>אימייל</label><input id="em" type="email" required autocomplete="email" inputmode="email" dir="ltr">
+    <label>סיסמה (8 תווים לפחות)</label><input id="pw" type="password" required minlength="8" autocomplete="${signup?'new-password':'current-password'}" dir="ltr">
+    <button class="acc full" type="submit">${signup ? 'יצירת חשבון' : 'כניסה'}</button>
+    <div id="authErr" class="b" style="color:var(--red);margin-top:8px"></div>
+  </form></div>
+  <button class="full" data-a="toggleMode">${signup ? 'יש לי חשבון – כניסה' : 'אין לי חשבון – הרשמה'}</button>
+  <p class="muted sm" style="margin-top:16px">המידע של הילדים נשמר בשרת מאובטח באירופה, נגיש רק להורי המשפחה. מיקומים נמחקים אחרי 30 יום.</p>`;
+}
+function vOnboard(){
+  return `<h1>ברוכים הבאים 👋</h1>
+  <div class="card"><h2 style="margin-top:0">משפחה חדשה</h2>
+    <label>איך הילד יקרא לך?</label><input id="disp1" placeholder="אמא / אבא / דותן">
+    <label>שם המשפחה</label><input id="fam" placeholder="משפחת שושן">
+    <button class="acc full" data-a="createFamily">יצירת משפחה</button></div>
+  <div class="card"><h2 style="margin-top:0">הצטרפות למשפחה קיימת</h2>
+    <p class="muted sm">ההורה השני מוצא את קוד המשפחה ב״עוד״.</p>
+    <label>איך הילד יקרא לך?</label><input id="disp2" placeholder="אבא">
+    <label>קוד משפחה</label><input id="fcode" dir="ltr" style="text-transform:uppercase;letter-spacing:4px" maxlength="6">
+    <button class="full" data-a="joinFamily">הצטרפות</button></div>
+  <button class="full" data-a="logout">יציאה</button>`;
+}
+function vHeader(){
+  const d = D.dev;
+  const devs = D.devices.length > 1 ? `<select id="devSel" style="width:auto;margin:0">${D.devices.map(x => `<option value="${x.id}" ${x.id===st.dev?'selected':''}>${esc(x.kid_name)}</option>`).join('')}</select>` : '';
+  const sos = D.events.find(e => e.type === 'sos' && !e.handled_at);
+  return `${sos ? `<div class="banner">🆘 ${esc(d.kid_name)} לחץ על כפתור העזרה ${ago(sos.created_at)}!
+      <div class="row" style="margin-top:8px">${sos.lat ? `<a class="btn" href="${gmaps(sos.lat,sos.lng)}" target="_blank">📍 מיקום</a>` : ''}
+      <button data-a="handle" data-id="${sos.id}">טופל ✓</button></div></div>` : ''}
+  <div class="row" style="margin-bottom:6px"><h1 class="grow" style="margin:0">${d ? esc(d.kid_name) : esc(D.family.name)}</h1>${devs}</div>`;
+}
+function vNoDevice(){
+  return `<div class="card"><h2 style="margin-top:0">מוסיפים את המכשיר של הילד</h2>
+    <label>שם הילד</label><input id="kid" placeholder="גוני">
+    <button class="acc full" data-a="addDevice">הוספת מכשיר וקבלת קוד חיבור</button></div>`;
+}
+function vTabs(){
+  const unread = D.messages.filter(m => m.direction === 'kid' && !m.read_at && m.contact_id === (myContact()||{}).id).length;
+  const t = [['home','🏠','בית'],['chat','💬','הודעות'],['map','📍','מיקום'],['people','👥','אנשים'],['more','⚙️','הגדרות']];
+  return `<nav class="tabs">${t.map(([k,i,l]) => `<button class="${tab===k?'on':''}" data-tab="${k}"><span class="ico">${i}</span>${l}${k==='chat'&&unread?`<span class="dot">${unread}</span>`:''}</button>`).join('')}</nav>`;
+}
+function vHome(){
+  const d = D.dev, last = D.locs[0];
+  const pairing = !d.paired_at || (d.pair_code && new Date(d.pair_expires) > new Date());
+  const notif = 'Notification' in window && Notification.permission === 'default';
+  return `${notif ? `<div class="card warn"><div class="b">🔔 להפעיל התראות?</div><div class="sm muted">כדי לקבל ״הגעתי״ ו־SOS גם כשהאפליקציה ברקע.</div><button class="acc sm-b" data-a="notif" style="margin-top:8px">הפעלה</button></div>` : ''}
+  ${pairing ? `<div class="card"><div class="b">קוד חיבור למכשיר</div>
+    ${d.pair_code && new Date(d.pair_expires) > new Date() ? `<div class="code">${esc(d.pair_code)}</div><div class="muted sm" style="text-align:center">בתוקף עד ${hhmm(d.pair_expires)} · מקלידים במסך החיבור של המכשיר</div>` : '<div class="muted">פג תוקף</div>'}
+    <button class="full sm-b" data-a="newCode" style="margin-top:8px">קוד חדש</button></div>` : ''}
+  <div class="card"><div class="row wrap">
+    <span class="pill ${online(d)?'ok':'warn'}">${online(d)?'🟢 מחובר':'⚪ נראה '+ago(d.last_seen)}</span>${batPill(d)}
+    ${d.app_version ? `<span class="pill">v${esc(d.app_version)}</span>` : ''}</div>
+    ${last ? `<div class="row" style="margin-top:10px"><div class="grow">📍 מיקום אחרון ${ago(last.created_at)}${nearPlace(last)}</div><button class="sm-b" data-tab="map">מפה</button></div>` : ''}
+  </div>
+  <h2>מה קרה היום</h2>
+  ${D.events.length ? D.events.slice(0,30).map(vEvent).join('') : '<div class="card muted">עוד אין עדכונים מהמכשיר</div>'}`;
+}
+function nearPlace(l){
+  const p = D.places.find(p => p.lat != null && dist(l.lat, l.lng, p.lat, p.lng) <= (p.radius||80) + 60);
+  return p ? ` · ליד <b>${esc(p.name)}</b>` : '';
+}
+function dist(a,b,c,d){ const R=6371e3, r=x=>x*Math.PI/180, x=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2; return 2*R*Math.asin(Math.sqrt(x)); }
+function vEvent(e){
+  const [i,l] = EVT[e.type] || ['🔔', e.type];
+  return `<div class="card ev ${e.type}" style="padding:10px 12px"><div class="row"><span style="font-size:22px">${i}</span>
+    <div class="grow"><div class="b">${esc(e.text || l)}</div><div class="muted sm">${when(e.created_at)}${e.handled_at?' · טופל':''}</div></div>
+    ${e.lat ? `<a class="btn sm-b" href="${gmaps(e.lat,e.lng)}" target="_blank">📍</a>` : ''}
+    ${e.type==='sos' && !e.handled_at ? `<button class="sm-b" data-a="handle" data-id="${e.id}">טופל</button>` : ''}</div></div>`;
+}
+function vChat(){
+  const me = myContact();
+  const others = D.contacts.filter(c => c.user_id && c.user_id !== st.session.uid);
+  if(!thread) thread = me && me.id;
+  const c = D.contacts.find(x => x.id === thread);
+  const ms = D.messages.filter(m => m.contact_id === thread);
+  const mine = c && c.user_id === st.session.uid;
+  return `${others.length ? `<div class="chips">${[me, ...others].filter(Boolean).map(x => `<button class="${x.id===thread?'acc':''}" data-thread="${x.id}">${x.id===(me||{}).id?'אני':esc(x.name)}</button>`).join('')}</div>` : ''}
+  ${!me ? '<div class="card">אינך מופיע/ה כאיש קשר במכשיר הזה.</div>' : ''}
+  <div class="msgs">${ms.length ? ms.map(bub).join('') : '<div class="muted" style="text-align:center;margin:auto">אין הודעות עדיין</div>'}<div id="msgs"></div></div>
+  ${mine ? `<div class="chips">${['איפה אתה?','אני בדרך לאסוף אותך','תתקשר אליי','אוהבים אותך ❤️','לא לשכוח לאכול'].map(q => `<button data-quick="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+  <form id="sendForm" class="row" style="position:sticky;bottom:72px;background:var(--bg);padding:6px 0"><input id="msgIn" class="grow" style="margin:0" placeholder="הודעה ל${esc(D.dev.kid_name)}" autocomplete="off"><button class="acc" type="submit">שליחה</button></form>`
+  : '<div class="muted sm">צפייה בלבד בשיחה של הורה אחר.</div>'}`;
+}
+function bub(m){
+  const kid = m.direction === 'kid';
+  const body = m.kind === 'audio' ? `<audio controls preload="none" src="${esc(m.audio)}"></audio>` : m.kind === 'sticker' ? `<span style="font-size:22px">${esc(STICK[m.sticker] || m.sticker)}</span>`
+    : esc(m.body).replace(/(https?:\/\/[^\s<]+)/g, u => `<a href="${u}" target="_blank" rel="noopener">📍 פתיחה</a>`);
+  return `<div class="bub ${kid?'kid':'me'}">${body}<time>${when(m.created_at)}${!kid ? (m.read_at ? ' · נקרא ✓✓' : ' · נשלח ✓') : ''}</time></div>`;
+}
+function vMap(){
+  const l = D.locs[0];
+  return `${l ? `<iframe class="map" src="${osm(l.lat,l.lng)}" loading="lazy" title="מפה"></iframe>
+    <div class="card" style="margin-top:10px"><div class="b">מיקום אחרון: ${when(l.created_at)}${nearPlace(l)}</div><div class="muted sm">דיוק ~${l.acc||'?'} מ׳</div>
+    <a class="btn full" style="margin-top:8px" href="${gmaps(l.lat,l.lng)}" target="_blank">פתיחה בגוגל מפות</a></div>` : '<div class="card muted">עוד אין מיקום. המכשיר שולח מיקום כשהילד בדרך, בהגעה למקום ובכפתור עזרה.</div>'}
+  <h2>מקומות קבועים</h2>
+  ${D.places.map(p => `<div class="card"><div class="row"><span style="font-size:24px">${ICONS[p.icon]||'📍'}</span><div class="grow"><div class="b">${esc(p.name)}</div>
+    <div class="muted sm ell">${p.lat!=null ? esc(p.address || `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`) + ` · רדיוס ${p.radius} מ׳` : '⚠️ אין מיקום – הילד לא יוכל לנווט לכאן'}</div></div>
+    <button class="sm-b" data-a="editPlace" data-id="${p.id}">עריכה</button></div></div>`).join('')}
+  <button class="full" data-a="editPlace">➕ מקום חדש</button>
+  <h2>היסטוריה (30 יום אחרונים)</h2>
+  <div class="card">${D.locs.length ? D.locs.slice(0,20).map(l => `<div class="tg"><span>${when(l.created_at)}${nearPlace(l)}</span><a href="${gmaps(l.lat,l.lng)}" target="_blank">מפה</a></div>`).join('') : '<span class="muted">ריק</span>'}</div>
+  ${sub && sub.type === 'place' ? vPlaceForm() : ''}`;
+}
+function vPlaceForm(){
+  const p = D.places.find(x => x.id === sub.id) || {name:'', icon:'pin', address:'', radius:80};
+  return `<div class="card" id="placeForm" style="border-color:var(--blue)"><h2 style="margin-top:0">${sub.id ? 'עריכת מקום' : 'מקום חדש'}</h2>
+    <label>שם (כפי שהילד יראה)</label><input id="pName" value="${esc(p.name)}" placeholder="סבתא">
+    <label>אייקון</label><div class="row wrap">${Object.entries(ICONS).map(([k,v]) => `<label style="font-size:24px"><input type="radio" name="pIcon" value="${k}" ${p.icon===k?'checked':''} style="width:auto;margin:0"> ${v}</label>`).join('')}</div>
+    <label style="margin-top:10px">כתובת או קישור מגוגל מפות</label><input id="pAddr" value="${esc(p.address)}" placeholder="ז׳בוטינסקי 10 תל אביב">
+    <div class="row"><button class="sm-b" data-a="geo">🔎 איתור כתובת</button><button class="sm-b" data-a="here">📍 המיקום שלי עכשיו</button></div>
+    <div id="pLoc" class="muted sm" style="margin:8px 0">${p.lat!=null ? `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}` : 'עוד לא נקבע מיקום'}</div>
+    <div id="pMap">${p.lat!=null ? `<iframe class="map" style="height:180px" src="${osm(p.lat,p.lng,.002)}"></iframe>` : ''}</div>
+    <label>רדיוס הגעה (מטר)</label><input id="pRad" type="number" min="30" max="500" value="${p.radius||80}">
+    <div class="row"><button class="acc grow" data-a="savePlace">שמירה</button>${sub.id ? `<button class="red" data-a="delPlace">מחיקה</button>` : ''}<button data-a="closeSub">ביטול</button></div></div>`;
+}
+function vPeople(){
+  return `<p class="muted sm" style="margin-top:0">רק אנשי קשר כאן יכולים להתקשר לילד או לקבל ממנו שיחות. שיחות ממספרים אחרים נחסמות.</p>
+  ${D.contacts.map(c => `<div class="card"><div class="row"><span class="swatch ${c.color}"></span><div class="grow"><div class="b">${esc(c.name)} ${c.is_parent?'<span class="pill">הורה</span>':''} ${c.user_id?'<span class="pill ok">באפליקציה</span>':''}</div>
+    <div class="muted sm" dir="ltr" style="text-align:right">${esc(c.phone) || (c.is_parent ? '⚠️ חסר טלפון – נדרש ל־SOS ב־SMS' : 'אין טלפון')}</div></div>
+    <button class="sm-b" data-a="editContact" data-id="${c.id}">עריכה</button></div></div>`).join('')}
+  <button class="full" data-a="editContact">➕ איש קשר</button>
+  ${sub && sub.type === 'contact' ? vContactForm() : ''}`;
+}
+function vContactForm(){
+  const c = D.contacts.find(x => x.id === sub.id) || {name:'', phone:'', is_parent:false, color:COLORS[D.contacts.length % COLORS.length]};
+  return `<div class="card" id="contactForm" style="border-color:var(--blue)"><h2 style="margin-top:0">${sub.id ? 'עריכת איש קשר' : 'איש קשר חדש'}</h2>
+    <label>שם</label><input id="cName" value="${esc(c.name)}">
+    <label>טלפון</label><input id="cPhone" type="tel" dir="ltr" value="${esc(c.phone)}" placeholder="050-0000000">
+    <label>צבע</label><div class="row wrap">${COLORS.map(k => `<label><input type="radio" name="cCol" value="${k}" ${c.color===k?'checked':''} style="width:auto;margin:0"> <span class="swatch ${k}"></span></label>`).join('')}</div>
+    <div class="tg"><span>הורה (מקבל SOS והתראות)</span><input type="checkbox" id="cPar" ${c.is_parent?'checked':''} ${c.user_id?'disabled':''}></div>
+    <div class="row" style="margin-top:10px"><button class="acc grow" data-a="saveContact">שמירה</button>${sub.id && !c.user_id ? `<button class="red" data-a="delContact">מחיקה</button>` : ''}<button data-a="closeSub">ביטול</button></div></div>`;
+}
+function vMore(){
+  const s = D.dev.settings || {}, sl = s.sleep || {}, sc = s.school || {};
+  const dayBoxes = (name, arr) => `<div class="days">${DAYS.map((d,i) => `<label><input type="checkbox" name="${name}" value="${i}" ${(arr||[]).includes(i)?'checked':''}><span>${d}</span></label>`).join('')}</div>`;
+  return `<h2 style="margin-top:0">לו״ז ותזכורות יציאה</h2>
+  ${D.schedule.map(i => `<div class="card"><div class="row"><div class="grow"><div class="b">${esc(i.time)} · ${esc(i.title)}</div><div class="muted sm">${(i.days||[]).map(d => DAYS[d]).join(' ')}${i.leave_min ? ` · תזכורת ${i.leave_min} דק׳ לפני` : ''}</div></div>
+    <button class="sm-b" data-a="editSch" data-id="${i.id}">עריכה</button></div></div>`).join('')}
+  <button class="full" data-a="editSch">➕ פעילות</button>
+  ${sub && sub.type === 'sch' ? vSchForm(dayBoxes) : ''}
+  <h2>הגדרות מכשיר</h2>
+  <div class="card">
+    <div class="tg"><span>🌙 מצב שינה</span><input type="checkbox" id="slOn" ${sl.on?'checked':''}></div>
+    <div class="row"><div class="grow"><label>מ־</label><input type="time" id="slFrom" value="${esc(sl.from||'21:00')}"></div><div class="grow"><label>עד</label><input type="time" id="slTo" value="${esc(sl.to||'07:00')}"></div></div>
+    <div class="tg"><span>🏫 מצב בית ספר (רק הורים)</span><input type="checkbox" id="scOn" ${sc.on?'checked':''}></div>
+    <div class="row"><div class="grow"><label>מ־</label><input type="time" id="scFrom" value="${esc(sc.from||'08:00')}"></div><div class="grow"><label>עד</label><input type="time" id="scTo" value="${esc(sc.to||'13:30')}"></div></div>
+    ${dayBoxes('scDays', sc.days)}
+    <div class="tg"><span>⌨️ מקלדת בהודעות</span><input type="checkbox" id="kb" ${s.keyboard?'checked':''}></div>
+    <div class="tg"><span>🔊 הקראת הודעות</span><input type="checkbox" id="tts" ${s.tts!==false?'checked':''}></div>
+    <label style="margin-top:10px">תשובות מהירות (שורה לכל תשובה)</label><textarea id="quick" rows="5">${esc((s.quick||[]).join('\n'))}</textarea>
+    <label>קוד הורים במכשיר (4–8 ספרות)</label><input id="pin" inputmode="numeric" maxlength="8" value="${esc(s.pin||'1234')}" dir="ltr">
+    <label>שם הילד</label><input id="kidName" value="${esc(D.dev.kid_name)}">
+    <button class="acc full" data-a="saveSettings">שמירת הגדרות</button>
+    <p class="muted sm">השינויים מגיעים למכשיר תוך כחצי דקה.</p>
+  </div>
+  <h2>החשבון שלי</h2>
+  <div class="card">
+    <label>הטלפון שלי (לשיחות ול־SOS ב־SMS)</label><input id="myPhone" type="tel" dir="ltr" value="${esc((myContact()||{}).phone||'')}">
+    <button class="full" data-a="savePhone">שמירה</button>
+    <div class="muted sm" style="margin-top:10px">${esc(st.session.email)}</div>
+  </div>
+  <h2>משפחה</h2>
+  <div class="card"><div>קוד משפחה להורה השני: <b dir="ltr" style="letter-spacing:3px;font-size:20px">${esc(D.family.invite_code)}</b></div>
+    <div class="muted sm">הורים: ${D.members.map(m => esc(m.display_name)).join(', ')}</div>
+    <button class="sm-b" data-a="share" style="margin-top:8px">שיתוף הזמנה</button></div>
+  <div class="card"><label>ילד נוסף</label><input id="kid" placeholder="שם"><button class="full" data-a="addDevice">הוספת מכשיר</button></div>
+  <button class="full" data-a="logout">יציאה מהחשבון</button>
+  <p class="muted sm" style="text-align:center">KidHome הורים · גרסה 0.5.0</p>`;
+}
+function vSchForm(dayBoxes){
+  const i = D.schedule.find(x => x.id === sub.id) || {title:'', time:'16:00', days:[0,1,2,3,4], place_id:null, leave_min:10};
+  return `<div class="card" id="schForm" style="border-color:var(--blue)"><label>מה</label><input id="sTitle" value="${esc(i.title)}" placeholder="חוג כדורגל">
+    <div class="row"><div class="grow"><label>שעה</label><input type="time" id="sTime" value="${esc(i.time)}"></div>
+    <div class="grow"><label>תזכורת יציאה (דק׳ לפני)</label><input type="number" id="sLeave" min="0" max="90" value="${i.leave_min||0}"></div></div>
+    <label>ימים</label>${dayBoxes('sDays', i.days)}
+    <label style="margin-top:10px">יעד (לניווט)</label><select id="sPlace"><option value="">ללא</option>${D.places.map(p => `<option value="${p.id}" ${p.id===i.place_id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+    <div class="row"><button class="acc grow" data-a="saveSch">שמירה</button>${sub.id ? `<button class="red" data-a="delSch">מחיקה</button>` : ''}<button data-a="closeSub">ביטול</button></div></div>`;
+}
+
+/* ---------- actions ---------- */
+const A = {
+  toggleMode(){ st.mode = st.mode === 'signup' ? 'login' : 'signup'; save(); render(); },
+  async logout(){ if(confirm('לצאת מהחשבון?')) logout(); },
+  async createFamily(){ await rpc('kh_create_family', {p_name:$('fam').value, p_display:$('disp1').value}); await refresh(true); },
+  async joinFamily(){ await rpc('kh_join_family', {p_code:$('fcode').value, p_display:$('disp2').value}); await refresh(true); toast('הצטרפת למשפחה'); },
+  async addDevice(){ const n = $('kid').value.trim(); if(!n) return toast('מה שם הילד?');
+    st.dev = await rpc('kh_create_device', {p_family:D.family.id, p_kid:n}); save(); tab = 'home'; await refresh(true); },
+  async newCode(){ await rpc('kh_new_pair_code', {p_device:D.dev.id}); await refresh(true); },
+  async notif(){ try{ await Notification.requestPermission(); }catch(e){} render(); },
+  async handle(id){ await api('PATCH', `events?id=eq.${id}`, {handled_at:new Date().toISOString()}); await refresh(); },
+  editPlace(id){ sub = {type:'place', id, lat:null, lng:null}; const p = D.places.find(x => x.id === id); if(p){ sub.lat = p.lat; sub.lng = p.lng; } render(); $('placeForm').scrollIntoView({behavior:'smooth'}); },
+  editContact(id){ sub = {type:'contact', id}; render(); $('contactForm').scrollIntoView({behavior:'smooth'}); },
+  editSch(id){ sub = {type:'sch', id}; render(); $('schForm').scrollIntoView({behavior:'smooth'}); },
+  closeSub(){ sub = null; render(); },
+  async geo(){
+    const q = $('pAddr').value.trim(); if(!q) return toast('מקלידים כתובת');
+    const ll = parseLatLng(q) || await geocode(q).catch(() => null);
+    if(!ll) return toast('לא נמצאה הכתובת. אפשר להדביק קישור מגוגל מפות');
+    setLoc(ll);
+  },
+  here(){ navigator.geolocation.getCurrentPosition(p => setLoc({lat:p.coords.latitude, lng:p.coords.longitude}), () => toast('אין הרשאת מיקום'), {enableHighAccuracy:true, timeout:15000}); },
+  async savePlace(){
+    const name = $('pName').value.trim(); if(!name) return toast('חסר שם');
+    const ll = (sub.lat != null) ? sub : parseLatLng($('pAddr').value);
+    const row = {name, icon:(document.querySelector('[name=pIcon]:checked')||{}).value || 'pin', address:$('pAddr').value.trim(), radius:+$('pRad').value || 80, lat:ll ? ll.lat : null, lng:ll ? ll.lng : null};
+    if(sub.id) await api('PATCH', `places?id=eq.${sub.id}`, row); else await api('POST', 'places', Object.assign({device_id:D.dev.id, sort:D.places.length}, row));
+    sub = null; toast('נשמר'); await refresh();
+  },
+  async delPlace(){ if(!confirm('למחוק את המקום?')) return; await api('DELETE', `places?id=eq.${sub.id}`); sub = null; await refresh(); },
+  async saveContact(){
+    const name = $('cName').value.trim(); if(!name) return toast('חסר שם');
+    const row = {name, phone:$('cPhone').value.replace(/[^\d+]/g,''), color:(document.querySelector('[name=cCol]:checked')||{}).value || 'c-green'};
+    if(!$('cPar').disabled) row.is_parent = $('cPar').checked;
+    if(sub.id) await api('PATCH', `contacts?id=eq.${sub.id}`, row); else await api('POST', 'contacts', Object.assign({device_id:D.dev.id, sort:D.contacts.length + 1}, row));
+    sub = null; toast('נשמר'); await refresh();
+  },
+  async delContact(){ if(!confirm('למחוק את איש הקשר?')) return; await api('DELETE', `contacts?id=eq.${sub.id}`); sub = null; await refresh(); },
+  async saveSch(){
+    const days = [...document.querySelectorAll('[name=sDays]:checked')].map(x => +x.value);
+    const row = {title:$('sTitle').value.trim() || 'פעילות', time:$('sTime').value || '08:00', days, place_id:$('sPlace').value || null, leave_min:+$('sLeave').value || 0};
+    if(sub.id) await api('PATCH', `schedule?id=eq.${sub.id}`, row); else await api('POST', 'schedule', Object.assign({device_id:D.dev.id}, row));
+    sub = null; toast('נשמר'); await refresh();
+  },
+  async delSch(){ if(!confirm('למחוק?')) return; await api('DELETE', `schedule?id=eq.${sub.id}`); sub = null; await refresh(); },
+  async saveSettings(){
+    const pin = $('pin').value.replace(/\D/g,''); if(pin.length < 4) return toast('קוד הורים: 4 ספרות לפחות');
+    const s = Object.assign({}, D.dev.settings, {
+      sleep:{on:$('slOn').checked, from:$('slFrom').value, to:$('slTo').value},
+      school:{on:$('scOn').checked, from:$('scFrom').value, to:$('scTo').value, days:[...document.querySelectorAll('[name=scDays]:checked')].map(x => +x.value)},
+      keyboard:$('kb').checked, tts:$('tts').checked, pin,
+      quick:$('quick').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 12)});
+    const home = D.places.find(p => p.icon === 'home' && p.lat != null); if(home) s.weather = {lat:home.lat, lng:home.lng};
+    await api('PATCH', `devices?id=eq.${D.dev.id}`, {settings:s, kid_name:$('kidName').value.trim() || D.dev.kid_name});
+    toast('נשמר. יגיע למכשיר תוך חצי דקה'); await refresh(true);
+  },
+  async savePhone(){
+    const ph = $('myPhone').value.replace(/[^\d+]/g,'');
+    await api('PATCH', `contacts?user_id=eq.${st.session.uid}`, {phone:ph}); toast('נשמר בכל המכשירים'); await refresh();
+  },
+  share(){
+    const t = `הצטרפות ל־KidHome של ${D.family.name}: ${location.href.split('#')[0]}\nקוד משפחה: ${D.family.invite_code}`;
+    if(navigator.share) navigator.share({text:t}).catch(() => {}); else { navigator.clipboard.writeText(t); toast('הועתק'); }
+  }
+};
+function setLoc(ll){
+  sub.lat = ll.lat; sub.lng = ll.lng;
+  $('pLoc').textContent = `${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)} ✓`;
+  $('pMap').innerHTML = `<iframe class="map" style="height:180px" src="${osm(ll.lat,ll.lng,.002)}"></iframe>`;
+}
+async function sendMsg(text){
+  const me = myContact(); if(!me || !text) return;
+  const row = {device_id:D.dev.id, contact_id:me.id, direction:'contact', kind:'text', body:text, sender_user:st.session.uid, client_id:'p' + Date.now() + Math.random().toString(36).slice(2,8)};
+  try{ const r = await api('POST', 'messages', row); D.messages.push(r[0]); render(); }catch(e){ toast('לא נשלח: ' + e.message); }
+}
+function bindAfter(){
+  const f = $('sendForm'); if(f) f.onsubmit = e => { e.preventDefault(); const v = $('msgIn').value.trim(); $('msgIn').value = ''; sendMsg(v); };
+  const ds = $('devSel'); if(ds) ds.onchange = async () => { st.dev = ds.value; save(); thread = null; await refresh(true); };
+  if(tab === 'chat' && thread){
+    const ids = D.messages.filter(m => m.direction === 'kid' && !m.read_at && m.contact_id === thread && (myContact()||{}).id === thread).map(m => m.id);
+    if(ids.length) api('PATCH', `messages?id=in.(${ids.join(',')})`, {read_at:new Date().toISOString()}, {Prefer:'return=minimal'}).then(() => ids.forEach(id => { const m = D.messages.find(x => x.id === id); if(m) m.read_at = new Date().toISOString(); })).catch(() => {});
+  }
+}
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-tab]'); if(t){ tab = t.dataset.tab; sub = null; render(); scrollTo(0,0); return; }
+  const th = e.target.closest('[data-thread]'); if(th){ thread = th.dataset.thread; render(); return; }
+  const q = e.target.closest('[data-quick]'); if(q){ sendMsg(q.dataset.quick); return; }
+  const a = e.target.closest('[data-a]'); if(!a || !A[a.dataset.a]) return;
+  e.preventDefault(); a.disabled = true;
+  try{ await A[a.dataset.a](a.dataset.id); }catch(err){ toast(err.message); }
+  finally{ a.disabled = false; }
+});
+document.addEventListener('submit', async e => {
+  if(e.target.id !== 'authForm') return; e.preventDefault();
+  const em = $('em').value.trim(), pw = $('pw').value, err = $('authErr'); err.textContent = '…';
+  try{
+    if(st.mode === 'signup'){
+      const j = await auth('signup', {email:em, password:pw});
+      if(!j.access_token){ err.textContent = ''; st.mode = 'login'; save(); render(); return toast('נשלח אימייל אימות. מאשרים ואז נכנסים'); }
+      setSession(j);
+    } else setSession(await auth('token?grant_type=password', {email:em, password:pw}));
+    render(); await refresh(true);
+  }catch(x){ err.textContent = /Invalid login/.test(x.message) ? 'אימייל או סיסמה שגויים' : /not confirmed/i.test(x.message) ? 'צריך לאשר את האימייל קודם' : x.message; }
+});
+
+/* ---------- boot ---------- */
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+setInterval(() => { if(st.session && D.family) refresh(); }, document.hidden ? 60e3 : 12e3);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) refresh(); });
+render(); if(st.session) refresh(true);
+</script>
+</body>
+</html>
