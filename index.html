@@ -132,16 +132,21 @@ async function loadDevice(){
     get(`star_ledger?device_id=eq.${id}&order=created_at.desc&select=delta,reason,created_at`)]);
   D.stars = D.ledger.reduce((a, x) => a + x.delta, 0);
 }
+let pendingRender = false;
+// לא מרנדרים מחדש בזמן הקלדה או כשטופס פתוח – אחרת המקלדת נסגרת והטקסט נמחק
+function editing(){ const a = document.activeElement; return !!sub || tab === 'more' || (a && ['INPUT','TEXTAREA','SELECT'].includes(a.tagName)); }
+document.addEventListener('focusout', () => setTimeout(() => { if(pendingRender && !editing()){ pendingRender = false; render(); } }, 300));
 async function refresh(full){
-  if(loading || !st.session) return; loading = true;
+  if(loading || !st.session) return; loading = true; let force = !!full;
   try{
     if(full || !D.family || !D.dev) await loadFamily(); else {
       const d = await get(`devices?id=eq.${D.dev && D.dev.id}&select=id,kid_name,pair_code,pair_expires,paired_at,last_seen,battery,charging,app_version,settings,avatar`);
       if(d[0]){ Object.assign(D.dev, d[0]); }
     }
     await loadDevice(); notifyNew();
+    if(D.events.some(e => e.type === 'sos' && !e.handled_at && Date.now() - new Date(e.created_at) < 60e3)) force = true;
   }catch(e){ console.warn(e); toast(e.message); }
-  finally{ loading = false; render(); }
+  finally{ loading = false; if(force || !editing()) render(); else pendingRender = true; }
 }
 let lastMsgSeen = +localStorage.getItem(LS+'_msg') || 0;
 function notifyNew(){
@@ -412,7 +417,7 @@ function vMore(){
   <div class="card"><label>ילד נוסף</label><input id="kid" placeholder="שם"><button class="full" data-a="addDevice">הוספת מכשיר</button></div>
   <a class="btn full" href="setup.html" style="margin-bottom:12px">📱 מדריך התקנת המכשיר</a>
   <button class="full" data-a="logout">יציאה מהחשבון</button>
-  <p class="muted sm" style="text-align:center">KidHome הורים · גרסה 0.7.2</p>`;
+  <p class="muted sm" style="text-align:center">KidHome הורים · גרסה 0.7.3</p>`;
 }
 function vSchForm(dayBoxes){
   const i = D.schedule.find(x => x.id === sub.id) || {title:'', time:'16:00', days:[0,1,2,3,4], place_id:null, leave_min:10};
@@ -435,7 +440,7 @@ const A = {
   async newCode(){ await rpc('kh_new_pair_code', {p_device:D.dev.id}); await refresh(true); },
   async notif(){ await enablePush(true); render(); },
   async testPush(){ await enablePush(true); toast(st.pushOk ? 'התראות פעילות ✓' : 'ההתראות לא הופעלו'); },
-  async handle(id){ await api('PATCH', `events?id=eq.${id}`, {handled_at:new Date().toISOString()}); await refresh(); },
+  async handle(id){ await api('PATCH', `events?id=eq.${id}`, {handled_at:new Date().toISOString()}); await refresh(true); },
   editPlace(id){ sub = {type:'place', id, lat:null, lng:null}; const p = D.places.find(x => x.id === id); if(p){ sub.lat = p.lat; sub.lng = p.lng; } render(); $('placeForm').scrollIntoView({behavior:'smooth'}); },
   editContact(id){ sub = {type:'contact', id}; render(); $('contactForm').scrollIntoView({behavior:'smooth'}); },
   editSch(id){ sub = {type:'sch', id}; render(); $('schForm').scrollIntoView({behavior:'smooth'}); },
@@ -446,12 +451,12 @@ const A = {
     const days = [...document.querySelectorAll('[name=tDays]:checked')].map(x => +x.value); if(!days.length) return toast('בוחרים לפחות יום אחד');
     const row = {title, icon:(document.querySelector('[name=tIcon]:checked')||{}).value || 'star', stars:+$('tStars').value, days, due:$('tDue').value || null, active:$('tActive').checked};
     if(sub.id) await api('PATCH', `tasks?id=eq.${sub.id}`, row); else await api('POST', 'tasks', Object.assign({device_id:D.dev.id, sort:D.tasks.length}, row));
-    sub = null; toast('נשמר. יגיע למכשיר תוך חצי דקה'); await refresh();
+    sub = null; toast('נשמר. יגיע למכשיר תוך חצי דקה'); await refresh(true);
   },
-  async delTask(){ if(!confirm('למחוק את המשימה?')) return; await api('DELETE', `tasks?id=eq.${sub.id}`); sub = null; await refresh(); },
-  async undoTask(id){ if(!confirm('לבטל את הסימון ולהוריד את הכוכבים?')) return; await rpc('kh_undo_task', {p_done:id}); await refresh(); },
+  async delTask(){ if(!confirm('למחוק את המשימה?')) return; await api('DELETE', `tasks?id=eq.${sub.id}`); sub = null; await refresh(true); },
+  async undoTask(id){ if(!confirm('לבטל את הסימון ולהוריד את הכוכבים?')) return; await rpc('kh_undo_task', {p_done:id}); await refresh(true); },
   async bonus(n){ const reason = prompt('על מה הבונוס?', 'כל הכבוד!'); if(reason === null) return;
-    await api('POST', 'star_ledger', {device_id:D.dev.id, delta:+n, reason:reason || 'בונוס', by_user:st.session.uid}, {Prefer:'return=minimal'}); toast(`+${n}⭐ נשלחו`); await refresh(); },
+    await api('POST', 'star_ledger', {device_id:D.dev.id, delta:+n, reason:reason || 'בונוס', by_user:st.session.uid}, {Prefer:'return=minimal'}); toast(`+${n}⭐ נשלחו`); await refresh(true); },
   async geo(){
     const q = $('pAddr').value.trim(); if(!q) return toast('מקלידים כתובת');
     const ll = parseLatLng(q) || await geocode(q).catch(() => null);
@@ -464,24 +469,24 @@ const A = {
     const ll = (sub.lat != null) ? sub : parseLatLng($('pAddr').value);
     const row = {name, icon:(document.querySelector('[name=pIcon]:checked')||{}).value || 'pin', address:$('pAddr').value.trim(), radius:+$('pRad').value || 80, lat:ll ? ll.lat : null, lng:ll ? ll.lng : null};
     if(sub.id) await api('PATCH', `places?id=eq.${sub.id}`, row); else await api('POST', 'places', Object.assign({device_id:D.dev.id, sort:D.places.length}, row));
-    sub = null; toast('נשמר'); await refresh();
+    sub = null; toast('נשמר'); await refresh(true);
   },
-  async delPlace(){ if(!confirm('למחוק את המקום?')) return; await api('DELETE', `places?id=eq.${sub.id}`); sub = null; await refresh(); },
+  async delPlace(){ if(!confirm('למחוק את המקום?')) return; await api('DELETE', `places?id=eq.${sub.id}`); sub = null; await refresh(true); },
   async saveContact(){
     const name = $('cName').value.trim(); if(!name) return toast('חסר שם');
     const row = {name, phone:$('cPhone').value.replace(/[^\d+]/g,''), color:(document.querySelector('[name=cCol]:checked')||{}).value || 'c-green'};
     if(!$('cPar').disabled) row.is_parent = $('cPar').checked;
     if(sub.id) await api('PATCH', `contacts?id=eq.${sub.id}`, row); else await api('POST', 'contacts', Object.assign({device_id:D.dev.id, sort:D.contacts.length + 1}, row));
-    sub = null; toast('נשמר'); await refresh();
+    sub = null; toast('נשמר'); await refresh(true);
   },
-  async delContact(){ if(!confirm('למחוק את איש הקשר?')) return; await api('DELETE', `contacts?id=eq.${sub.id}`); sub = null; await refresh(); },
+  async delContact(){ if(!confirm('למחוק את איש הקשר?')) return; await api('DELETE', `contacts?id=eq.${sub.id}`); sub = null; await refresh(true); },
   async saveSch(){
     const days = [...document.querySelectorAll('[name=sDays]:checked')].map(x => +x.value);
     const row = {title:$('sTitle').value.trim() || 'פעילות', time:$('sTime').value || '08:00', days, place_id:$('sPlace').value || null, leave_min:+$('sLeave').value || 0};
     if(sub.id) await api('PATCH', `schedule?id=eq.${sub.id}`, row); else await api('POST', 'schedule', Object.assign({device_id:D.dev.id}, row));
-    sub = null; toast('נשמר'); await refresh();
+    sub = null; toast('נשמר'); await refresh(true);
   },
-  async delSch(){ if(!confirm('למחוק?')) return; await api('DELETE', `schedule?id=eq.${sub.id}`); sub = null; await refresh(); },
+  async delSch(){ if(!confirm('למחוק?')) return; await api('DELETE', `schedule?id=eq.${sub.id}`); sub = null; await refresh(true); },
   async saveSettings(){
     const pin = $('pin').value.replace(/\D/g,''); if(pin.length < 4) return toast('קוד הורים: 4 ספרות לפחות');
     const s = Object.assign({}, D.dev.settings, {
@@ -495,7 +500,7 @@ const A = {
   },
   async savePhone(){
     const ph = $('myPhone').value.replace(/[^\d+]/g,'');
-    await api('PATCH', `contacts?user_id=eq.${st.session.uid}`, {phone:ph}); toast('נשמר בכל המכשירים'); await refresh();
+    await api('PATCH', `contacts?user_id=eq.${st.session.uid}`, {phone:ph}); toast('נשמר בכל המכשירים'); await refresh(true);
   },
   share(){
     const t = `הצטרפות ל־KidHome של ${D.family.name}: ${location.href.split('#')[0]}\nקוד משפחה: ${D.family.invite_code}`;
