@@ -30,7 +30,10 @@ label{font-weight:700;font-size:14px;display:block}
 .dot{position:absolute;top:6px;left:calc(50% - 18px);background:var(--red);color:#fff;border-radius:10px;font-size:11px;padding:0 6px;min-width:18px}
 .pill{display:inline-block;border:2px solid var(--line);border-radius:20px;padding:1px 9px;font-size:13px;font-weight:700;background:#fff}
 .ok{background:#d3f9d8}.warn{background:#fff3bf}.bad{background:#ffe3e3}
-.ev{border-inline-start:6px solid var(--line)}.ev.sos{border-color:var(--red);background:#fff5f5}.ev.battery_low{border-color:#f59f00}.ev.arrived{border-color:var(--green)}
+.ev{border-inline-start:6px solid var(--line)}.ev.sos,.ev.lost{border-color:var(--red);background:#fff5f5}.ev.report{border-color:#9c36b5;background:#f8f0fc}.ev.task{border-color:#fab005}
+.bub img{max-width:100%;border-radius:12px;display:block;cursor:zoom-in}
+.tk{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed #ccc}
+.big-n{font-size:40px;font-weight:900;line-height:1}.ev.battery_low{border-color:#f59f00}.ev.arrived{border-color:var(--green)}
 .msgs{display:flex;flex-direction:column;gap:8px;padding:8px 0;min-height:200px}
 .bub{max-width:80%;padding:8px 12px;border:2px solid var(--line);border-radius:16px;background:#fff}
 .bub.me{align-self:flex-start;background:#d0ebff}.bub.kid{align-self:flex-end;background:#fff}
@@ -64,7 +67,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const DAYS = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
 const COLORS = ['c-pink','c-sky','c-green','c-orange','c-purple','c-blue','c-teal','c-red'];
 const ICONS = {home:'🏠',school:'🏫',pin:'📍',ball:'⚽',star:'⭐',heart:'❤️',music:'🎵',book:'📚'};
-const EVT = {sos:['🆘','עזרה!'],arrived:['✅','הגיע'],route_start:['🚶','יצא לדרך'],battery_low:['🔋','סוללה חלשה'],status:['💬','סטטוס'],lost:['🧭','הלכתי לאיבוד'],report:['🚩','דיווח'],mood:['🙂','מצב רוח'],teacher_ack:['📘','אישר הודעת מורה']};
+const EVT = {sos:['🆘','עזרה!'],arrived:['✅','הגיע'],route_start:['🚶','יצא לדרך'],battery_low:['🔋','סוללה חלשה'],status:['💬','סטטוס'],lost:['🧭','הלך לאיבוד'],report:['🚩','משהו לא נעים'],mood:['🙂','מצב רוח'],teacher_ack:['📘','אישר הודעת מורה'],task:['⭐','סיים משימה']};
 const STICK = {ok:'👍 אוקיי',love:'❤️ אוהב',way:'🚶 בדרך',home:'🏠 בבית',hungry:'🍕 רעב',call:'📞 תתקשר',star:'⭐ כל הכבוד',ball:'⚽ כדורגל'};
 
 let st = load();
@@ -99,7 +102,7 @@ const get = path => api('GET', path);
 function logout(){ st = {}; save(); render(); }
 
 /* ---------- state ---------- */
-let D = {family:null, members:[], devices:[], dev:null, contacts:[], places:[], schedule:[], messages:[], events:[], locs:[]};
+let D = {family:null, members:[], devices:[], dev:null, contacts:[], places:[], schedule:[], messages:[], events:[], locs:[], tasks:[], done:[], ledger:[], stars:0};
 let tab = 'home', thread = null, sub = null, loading = false, lastEventSeen = +localStorage.getItem(LS+'_ev') || 0;
 
 async function loadFamily(){
@@ -108,7 +111,7 @@ async function loadFamily(){
   D.me = m[0]; D.family = m[0].families;
   [D.members, D.devices] = await Promise.all([
     get(`family_members?family_id=eq.${D.family.id}&select=user_id,display_name,role`),
-    get(`devices?family_id=eq.${D.family.id}&select=id,kid_name,pair_code,pair_expires,paired_at,last_seen,battery,charging,app_version,settings&order=created_at`)]);
+    get(`devices?family_id=eq.${D.family.id}&select=id,kid_name,pair_code,pair_expires,paired_at,last_seen,battery,charging,app_version,settings,avatar&order=created_at`)]);
   if(!D.devices.find(d => d.id === st.dev)) st.dev = D.devices[0] && D.devices[0].id;
   D.dev = D.devices.find(d => d.id === st.dev) || null; save();
 }
@@ -119,15 +122,21 @@ async function loadDevice(){
     get(`contacts?device_id=eq.${id}&order=sort,created_at`),
     get(`places?device_id=eq.${id}&order=sort,created_at`),
     get(`schedule?device_id=eq.${id}&order=time`),
-    get(`messages?device_id=eq.${id}&created_at=gte.${since}&order=created_at&select=id,contact_id,direction,kind,body,audio,sticker,sender_user,created_at,read_at`),
+    get(`messages?device_id=eq.${id}&created_at=gte.${since}&order=created_at&select=id,contact_id,direction,kind,body,audio,sticker,media,sender_user,created_at,read_at`),
     get(`events?device_id=eq.${id}&order=created_at.desc&limit=60`),
     get(`locations?device_id=eq.${id}&order=created_at.desc&limit=50`)]);
+  const today = new Date().toLocaleDateString('en-CA', {timeZone:'Asia/Jerusalem'});
+  [D.tasks, D.done, D.ledger] = await Promise.all([
+    get(`tasks?device_id=eq.${id}&order=sort,created_at`),
+    get(`task_done?device_id=eq.${id}&day=eq.${today}&select=id,task_id,done_at`),
+    get(`star_ledger?device_id=eq.${id}&order=created_at.desc&select=delta,reason,created_at`)]);
+  D.stars = D.ledger.reduce((a, x) => a + x.delta, 0);
 }
 async function refresh(full){
   if(loading || !st.session) return; loading = true;
   try{
     if(full || !D.family) await loadFamily(); else {
-      const d = await get(`devices?id=eq.${D.dev && D.dev.id}&select=id,kid_name,pair_code,pair_expires,paired_at,last_seen,battery,charging,app_version,settings`);
+      const d = await get(`devices?id=eq.${D.dev && D.dev.id}&select=id,kid_name,pair_code,pair_expires,paired_at,last_seen,battery,charging,app_version,settings,avatar`);
       if(d[0]){ Object.assign(D.dev, d[0]); }
     }
     await loadDevice(); notifyNew(); render();
@@ -138,7 +147,7 @@ let lastMsgSeen = +localStorage.getItem(LS+'_msg') || 0;
 function notifyNew(){
   const kidMsgs = D.messages.filter(m => m.direction === 'kid' && new Date(m.created_at).getTime() > lastMsgSeen);
   if(kidMsgs.length){
-    if(lastMsgSeen && document.visibilityState !== 'visible') kidMsgs.slice(-3).forEach(m => showNote(`💬 ${D.dev.kid_name}`, m.kind === 'audio' ? 'הודעה קולית' : m.kind === 'sticker' ? (STICK[m.sticker] || 'סטיקר') : m.body));
+    if(lastMsgSeen && document.visibilityState !== 'visible') kidMsgs.slice(-3).forEach(m => showNote(`💬 ${D.dev.kid_name}`, m.kind === 'image' ? '📷 ' + (m.body||'תמונה') : m.kind === 'audio' ? 'הודעה קולית' : m.kind === 'sticker' ? (STICK[m.sticker] || 'סטיקר') : m.body));
     lastMsgSeen = Math.max(...kidMsgs.map(m => new Date(m.created_at).getTime())); localStorage.setItem(LS+'_msg', lastMsgSeen);
   }
   const fresh = D.events.filter(e => new Date(e.created_at).getTime() > lastEventSeen);
@@ -194,7 +203,7 @@ function render(){
   if(!st.session) return app.innerHTML = vLogin();
   if(!D.family) return app.innerHTML = loading ? '<div class="card">טוען…</div>' : vOnboard();
   if(!D.dev) return app.innerHTML = vHeader() + vNoDevice() + vTabs();
-  const v = {home:vHome, chat:vChat, map:vMap, people:vPeople, more:vMore}[tab] || vHome;
+  const v = {home:vHome, chat:vChat, tasks:vTasks, map:vMap, people:vPeople, more:vMore}[tab] || vHome;
   app.innerHTML = vHeader() + v() + vTabs();
   const box = $('msgs'); if(box) box.scrollIntoView({block:'end'});
   bindAfter();
@@ -240,7 +249,7 @@ function vNoDevice(){
 }
 function vTabs(){
   const unread = D.messages.filter(m => m.direction === 'kid' && !m.read_at && m.contact_id === (myContact()||{}).id).length;
-  const t = [['home','🏠','בית'],['chat','💬','הודעות'],['map','📍','מיקום'],['people','👥','אנשים'],['more','⚙️','הגדרות']];
+  const t = [['home','🏠','בית'],['chat','💬','הודעות'],['tasks','⭐','משימות'],['map','📍','מיקום'],['people','👥','אנשים'],['more','⚙️','הגדרות']];
   return `<nav class="tabs">${t.map(([k,i,l]) => `<button class="${tab===k?'on':''}" data-tab="${k}"><span class="ico">${i}</span>${l}${k==='chat'&&unread?`<span class="dot">${unread}</span>`:''}</button>`).join('')}</nav>`;
 }
 function vHome(){
@@ -287,9 +296,41 @@ function vChat(){
 }
 function bub(m){
   const kid = m.direction === 'kid';
-  const body = m.kind === 'audio' ? `<audio controls preload="none" src="${esc(m.audio)}"></audio>` : m.kind === 'sticker' ? `<span style="font-size:22px">${esc(STICK[m.sticker] || m.sticker)}</span>`
+  const body = m.kind === 'image' ? `<img src="${esc(m.media)}" alt="${esc(m.body||'תמונה')}" onclick="window.open().document.write('<img src=&quot;'+this.src+'&quot; style=&quot;max-width:100%&quot;>')">${m.body && m.body !== 'תמונה' ? `<div class="sm">${esc(m.body)}</div>` : ''}` : m.kind === 'audio' ? `<audio controls preload="none" src="${esc(m.audio)}"></audio>` : m.kind === 'sticker' ? `<span style="font-size:22px">${esc(STICK[m.sticker] || m.sticker)}</span>`
     : esc(m.body).replace(/(https?:\/\/[^\s<]+)/g, u => `<a href="${u}" target="_blank" rel="noopener">📍 פתיחה</a>`);
   return `<div class="bub ${kid?'kid':'me'}">${body}<time>${when(m.created_at)}${!kid ? (m.read_at ? ' · נקרא ✓✓' : ' · נשלח ✓') : ''}</time></div>`;
+}
+const TICONS = {star:'⭐',home:'🛏️',school:'🎒',ball:'⚽',pencil:'✏️',paint:'🎨',hungry:'🍽️',moon:'🌙',cat:'🐱',tree:'🌳',rocket:'🚀',heart:'❤️'};
+const ITEMS = {cap:'כובע',glasses:'משקפיים',headphones:'אוזניות',gold:'צבע זהב',crown:'כתר',wings:'כנפיים'};
+function vTasks(){
+  const today = new Date().getDay(), av = D.dev.avatar || {owned:[], wear:[]};
+  const doneBy = Object.fromEntries(D.done.map(x => [x.task_id, x]));
+  return `<div class="card row"><div class="grow"><div class="big-n">${D.stars} ⭐</div><div class="muted sm">כוכבים של ${esc(D.dev.kid_name)}</div></div>
+    <div class="row" style="gap:6px">${[1,3,5].map(n => `<button class="sm-b" data-a="bonus" data-id="${n}">+${n}</button>`).join('')}</div></div>
+  <div class="card"><div class="b">🤖 רובוטי</div><div class="muted sm">${av.owned && av.owned.length ? 'יש לו: ' + av.owned.map(i => ITEMS[i]||i).join(', ') : 'עוד לא קנה כלום'}${av.wear && av.wear.length ? ' · לובש: ' + av.wear.map(i => ITEMS[i]||i).join(', ') : ''}</div></div>
+  <h2>משימות היום</h2>
+  <div class="card">${D.tasks.filter(t => t.active && (t.days||[]).includes(today)).map(t => { const d = doneBy[t.id];
+    return `<div class="tk"><span style="font-size:24px">${TICONS[t.icon]||'⭐'}</span><div class="grow"><div class="b">${esc(t.title)}</div><div class="muted sm">${d ? '✅ בוצע ' + hhmm(d.done_at) : (t.due ? 'עד ' + esc(t.due) : 'היום')} · +${t.stars}⭐</div></div>
+      ${d ? `<button class="sm-b" data-a="undoTask" data-id="${d.id}">ביטול</button>` : ''}</div>`; }).join('') || '<span class="muted">אין משימות להיום</span>'}</div>
+  <h2>כל המשימות</h2>
+  ${D.tasks.map(t => `<div class="card" style="padding:10px 12px"><div class="row"><span style="font-size:22px">${TICONS[t.icon]||'⭐'}</span><div class="grow"><div class="b">${esc(t.title)} ${t.active ? '' : '<span class="pill">מושהה</span>'}</div>
+    <div class="muted sm">${(t.days||[]).length === 7 ? 'כל יום' : (t.days||[]).map(d => DAYS[d]).join(' ')}${t.due ? ' · עד ' + esc(t.due) : ''} · +${t.stars}⭐</div></div>
+    <button class="sm-b" data-a="editTask" data-id="${t.id}">עריכה</button></div></div>`).join('')}
+  <button class="full" data-a="editTask">➕ משימה חדשה</button>
+  ${sub && sub.type === 'task' ? vTaskForm() : ''}
+  <h2>היסטוריית כוכבים</h2>
+  <div class="card">${D.ledger.slice(0,15).map(x => `<div class="tg"><span>${esc((x.reason||'בונוס').replace(/^רובוטי: (\w+)$/, (m,k) => 'רובוטי: ' + (ITEMS[k]||k)))}</span><span class="b" style="color:${x.delta<0?'var(--red)':'var(--green)'}">${x.delta>0?'+':''}${x.delta}</span></div>`).join('') || '<span class="muted">עוד אין</span>'}</div>`;
+}
+function vTaskForm(){
+  const t = D.tasks.find(x => x.id === sub.id) || {title:'', icon:'star', stars:1, days:[0,1,2,3,4,5,6], due:'', active:true};
+  return `<div class="card" id="taskForm" style="border-color:var(--blue)"><h2 style="margin-top:0">${sub.id ? 'עריכת משימה' : 'משימה חדשה'}</h2>
+    <label>מה צריך לעשות</label><input id="tTitle" value="${esc(t.title)}" maxlength="80" placeholder="לסדר את החדר">
+    <label>אייקון</label><div class="row wrap">${Object.entries(TICONS).map(([k,v]) => `<label style="font-size:22px"><input type="radio" name="tIcon" value="${k}" ${t.icon===k?'checked':''} style="width:auto;margin:0">${v}</label>`).join('')}</div>
+    <div class="row" style="margin-top:8px"><div class="grow"><label>כוכבים</label><select id="tStars">${[1,2,3,4,5].map(n => `<option ${t.stars===n?'selected':''}>${n}</option>`).join('')}</select></div>
+      <div class="grow"><label>עד שעה (לא חובה)</label><input type="time" id="tDue" value="${esc(t.due||'')}"></div></div>
+    <label>ימים</label><div class="days">${DAYS.map((d,i) => `<label><input type="checkbox" name="tDays" value="${i}" ${(t.days||[]).includes(i)?'checked':''}><span>${d}</span></label>`).join('')}</div>
+    <div class="tg"><span>פעילה</span><input type="checkbox" id="tActive" ${t.active?'checked':''}></div>
+    <div class="row" style="margin-top:10px"><button class="acc grow" data-a="saveTask">שמירה</button>${sub.id ? `<button class="red" data-a="delTask">מחיקה</button>` : ''}<button data-a="closeSub">ביטול</button></div></div>`;
 }
 function vMap(){
   const l = D.locs[0];
@@ -371,7 +412,7 @@ function vMore(){
   <div class="card"><label>ילד נוסף</label><input id="kid" placeholder="שם"><button class="full" data-a="addDevice">הוספת מכשיר</button></div>
   <a class="btn full" href="setup.html" style="margin-bottom:12px">📱 מדריך התקנת המכשיר</a>
   <button class="full" data-a="logout">יציאה מהחשבון</button>
-  <p class="muted sm" style="text-align:center">KidHome הורים · גרסה 0.6.0</p>`;
+  <p class="muted sm" style="text-align:center">KidHome הורים · גרסה 0.7.0</p>`;
 }
 function vSchForm(dayBoxes){
   const i = D.schedule.find(x => x.id === sub.id) || {title:'', time:'16:00', days:[0,1,2,3,4], place_id:null, leave_min:10};
@@ -399,6 +440,18 @@ const A = {
   editContact(id){ sub = {type:'contact', id}; render(); $('contactForm').scrollIntoView({behavior:'smooth'}); },
   editSch(id){ sub = {type:'sch', id}; render(); $('schForm').scrollIntoView({behavior:'smooth'}); },
   closeSub(){ sub = null; render(); },
+  editTask(id){ sub = {type:'task', id}; render(); $('taskForm').scrollIntoView({behavior:'smooth'}); },
+  async saveTask(){
+    const title = $('tTitle').value.trim(); if(!title) return toast('מה המשימה?');
+    const days = [...document.querySelectorAll('[name=tDays]:checked')].map(x => +x.value); if(!days.length) return toast('בוחרים לפחות יום אחד');
+    const row = {title, icon:(document.querySelector('[name=tIcon]:checked')||{}).value || 'star', stars:+$('tStars').value, days, due:$('tDue').value || null, active:$('tActive').checked};
+    if(sub.id) await api('PATCH', `tasks?id=eq.${sub.id}`, row); else await api('POST', 'tasks', Object.assign({device_id:D.dev.id, sort:D.tasks.length}, row));
+    sub = null; toast('נשמר. יגיע למכשיר תוך חצי דקה'); await refresh();
+  },
+  async delTask(){ if(!confirm('למחוק את המשימה?')) return; await api('DELETE', `tasks?id=eq.${sub.id}`); sub = null; await refresh(); },
+  async undoTask(id){ if(!confirm('לבטל את הסימון ולהוריד את הכוכבים?')) return; await rpc('kh_undo_task', {p_done:id}); await refresh(); },
+  async bonus(n){ const reason = prompt('על מה הבונוס?', 'כל הכבוד!'); if(reason === null) return;
+    await api('POST', 'star_ledger', {device_id:D.dev.id, delta:+n, reason:reason || 'בונוס', by_user:st.session.uid}, {Prefer:'return=minimal'}); toast(`+${n}⭐ נשלחו`); await refresh(); },
   async geo(){
     const q = $('pAddr').value.trim(); if(!q) return toast('מקלידים כתובת');
     const ll = parseLatLng(q) || await geocode(q).catch(() => null);
